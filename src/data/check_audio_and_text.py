@@ -31,13 +31,7 @@ import pandas as pd
 import soundfile as sf
 
 HERE = Path(__file__).resolve().parent
-REPO = HERE.parents[1]          # src/data/ -> src/ -> repository root
-
-
-def default_outputs(dataset="process2"):
-    # Results live in outputs/<dataset>/, one folder per corpus, never beside
-    # the code. See outputs/README.md for the file names a dataset must use.
-    return REPO / "outputs" / dataset
+from paths import REPO, default_outputs  # noqa: E402
 
 TASKS = ("CTD", "PFT", "SFT")
 

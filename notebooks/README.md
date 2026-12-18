@@ -6,10 +6,10 @@ into `outputs/<dataset>/`.
 | # | notebook | time | needs attached |
 |---|---|---|---|
 | 1 | `1_ctc_and_wavlm.ipynb` | ~45 min | the corpus |
-| 2 | `2_whisper_asr.ipynb` | 1–4 h | the corpus, `pause-adapter` |
-| 3 | `3_features_from_asr.ipynb` | ~10 min | notebook 2 output, this repo's `src/data` |
+| 2 | `2_whisper_asr.ipynb` | 1–4 h | the corpus, `pause-adapter`, this repo |
+| 3 | `3_features_from_asr.ipynb` | ~10 min | notebook 2 output, this repo |
 | 4 | `4_train_lora_large_v3.ipynb` | 4–6 h | `finetune-manifest` — **optional** |
-| 5 | `5_fusion_and_classification.ipynb` | seconds | notebooks 1 and 3 output |
+| 5 | `5_fusion_and_classification.ipynb` | seconds | notebooks 1 and 3 output, this repo |
 
 Notebook 5 needs **no GPU**; it is a notebook only so its outputs land beside
 the others. `python src/model/train.py` does the same thing locally.
@@ -17,6 +17,12 @@ the others. `python src/model/train.py` does the same thing locally.
 Notebook 4 is optional: it asks whether the same LoRA recipe does better on
 large-v3 than it did on small. The answer is a result either way, and the
 submission does not depend on it.
+
+Notebooks 2, 3 and 5 **import** from `src/` rather than carrying their own
+copy of the rule they apply — the loop guard, the feature extractor, the
+fusion code. Attach this repository as a Kaggle dataset and they resolve it
+themselves. Pasting the code back in is how the notebook and the evaluation
+end up scoring by two different rules.
 
 ## Two things that will bite you if you change them
 

@@ -50,29 +50,12 @@ import transcript_annotations as ann  # noqa: E402
 # 777 of 1200 PROCESS-2 transcripts are turn-labelled; 69 contain an Oth turn.
 # Those turns are somebody else's speech and must not enter the participant's
 # features; the labels themselves are not spoken words either.
-SPEAKER_TURN = re.compile(r"(?m)^[ \t]*(Pat|Oth)[ \t]*:")
-
-
-def participant_only(text):
-    """Return (participant speech, had_labels, n_other_turns).
-
-    An UNLABELLED transcript is returned unchanged.  That is the only thing
-    that can be done with it, but it is NOT the same as knowing it contains
-    only the participant -- see `annotation_protocol`.
-    """
-    if not SPEAKER_TURN.search(text):
-        return text, False, 0
-    parts = SPEAKER_TURN.split(text)
-    kept, n_other = [], 0
-    if parts[0].strip():
-        kept.append(parts[0])
-    for i in range(1, len(parts) - 1, 2):
-        if parts[i] == "Pat":
-            kept.append(parts[i + 1])
-        else:
-            n_other += 1
-    return " ".join(kept), True, n_other
-
+# Speaker turns are owned by text_normalizer: the regex and the rule for
+# keeping only the participant's speech live there, and this module imports
+# them. Both used to carry their own copy -- the same function with a
+# different docstring -- and two copies of one rule is one bug fix away from
+# giving two different answers, which is the failure this project is about.
+from text_normalizer import SPEAKER_TURN, participant_only   # noqa: E402,F401
 
 MARKER_RE = re.compile(r"\((?:long )?pause\)", re.I)
 MARKER_LONG_RE = re.compile(r"\(long pause\)", re.I)

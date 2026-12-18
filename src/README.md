@@ -19,6 +19,7 @@ Runs on CPU. Everything a new dataset needs.
 | `check_transcription_confound.py` | **run this before trusting any feature** |
 | `check_speaker_labels.py` | how much non-patient speech is in the transcripts |
 | `list_annotation_types.py` | inventory of every annotation form found |
+| `paths.py` | where results go — `outputs/<dataset>/`, defined once |
 | `test_preprocessing.py` | 52 policy tests on synthetic text; needs no corpus |
 
 ```bash
@@ -36,6 +37,9 @@ python src/data/test_preprocessing.py          # safe to share: no real data
 | `compare_asr.py` | WER, CER, filler recall, pause markers, per condition |
 | `metrics.py` | the metric definitions |
 | `loop_guard.py` | cuts Whisper's degeneration loops without cutting real stammering |
+
+Notebook 2 imports `loop_guard` rather than repeating it, so the rule that
+cuts a transcript is the same rule the evaluation scores it by.
 
 `loop_guard` matters more than it looks. Whisper repeats a token forever on
 long or quiet audio. The thresholds (12 / 8 / 6 for 1-, 2- and 3-word spans)
