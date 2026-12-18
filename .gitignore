@@ -1,0 +1,18 @@
+# The corpus itself. PROCESS-2 is under a Data Use Agreement: no audio, no
+# transcript text, no MMSE leaves this machine. Nothing under datasets/ is
+# ever committed, by anyone, for any dataset.
+datasets/
+*.wav
+*.flac
+
+# Credentials. kaggle.json holds a live API token.
+kaggle.json
+*token*
+.env
+
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.DS_Store
+out/
+sample_out/

@@ -1,0 +1,17 @@
+speaker_id,n_reasons,reasons
+PROCESS-2_rec__010,2,PFT: malformed annotation markup; SFT: another speaker audible
+PROCESS-2_rec__067,3,SFT: untranscribed non-English speech; SFT: another speaker audible; SFT: >=5 unintelligible stretches
+PROCESS-2_rec__077,1,tasks transcribed under different conventions
+PROCESS-2_rec__089,1,PFT: another speaker audible
+PROCESS-2_rec__115,1,tasks transcribed under different conventions
+PROCESS-2_rec__132,1,tasks transcribed under different conventions
+PROCESS-2_rec__254,1,tasks transcribed under different conventions
+PROCESS-2_rec__257,1,tasks transcribed under different conventions
+PROCESS-2_rec__296,1,PFT: malformed annotation markup
+PROCESS-2_rec__331,1,tasks transcribed under different conventions
+PROCESS-2_rec__332,1,CTD: another speaker audible
+PROCESS-2_rec__346,1,tasks transcribed under different conventions
+PROCESS-2_rec__364,1,SFT: malformed annotation markup
+PROCESS-2_rec__382,2,CTD: another speaker audible; PFT: another speaker audible
+PROCESS-2_rec__390,1,tasks transcribed under different conventions
+PROCESS-2_rec__399,1,PFT: another speaker audible

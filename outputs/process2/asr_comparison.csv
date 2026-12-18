@@ -1,0 +1,7 @@
+condition,n_recordings,wer,cer,filler_recall,filler_precision,pause_scored_on_n,pause_markers_ref,pause_markers_asr,pause_marker_ratio
+whisper base.en,1144,0.3666,0.2318,0.0554,0.7717,,,,
+whisper large-v3,1200,0.2403,0.1561,0.0845,0.8119,,,,
+whisper large-v3 + prompt,1200,0.2221,0.1411,0.3543,0.7245,,,,
+whisper-small (no fine-tune),240,0.4117,0.2172,0.0829,0.8025,144.0,1570.0,0.0,0.0
+whisper-small + LoRA (v1),240,0.3831,0.2969,0.726,0.6922,,,,
+whisper-small + LoRA (final),240,0.1975,0.115,0.7859,0.721,144.0,1570.0,1724.0,1.0981

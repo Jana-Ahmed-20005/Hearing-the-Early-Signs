@@ -1,0 +1,9 @@
+check,status,passed,total,note
+audio sample rate 16 kHz,PASS,1200,1200,read from the WAV header
+audio mono,PASS,1200,1200,read from the WAV header
+audio readable,PASS,1200,1200,"decoded in chunks, no writes"
+audio samples all finite,PASS,1200,1200,no NaN or inf in any decoded sample
+decoded waveform is float32,PASS,1200,1200,in-memory dtype; storage subtype is reported separately and is PCM_16
+transcript valid UTF-8,PASS,1200,1200,"strict decoding, no error handler"
+audio present for every participant x task,PASS,1200,1200,
+transcript present for every participant x task,PASS,1200,1200,

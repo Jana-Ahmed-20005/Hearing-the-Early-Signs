@@ -1,0 +1,18 @@
+# Everything the container needs, pinned. scikit-learn must match the version
+# that wrote docker/artifacts/models.joblib.
+numpy==1.26.4
+pandas==2.3.3
+scikit-learn==1.6.1
+scipy==1.16.3
+joblib==1.5.2
+matplotlib==3.10.7
+
+# Only needed to REBUILD features from audio (src/data, src/asr). The
+# container does not install these: it ships the features already computed.
+# soundfile==0.12.1
+# librosa==0.10.2
+# torch==2.5.1
+# transformers==4.46.0
+# peft==0.13.2
+# sentence-transformers==3.2.1
+# jiwer==3.0.4

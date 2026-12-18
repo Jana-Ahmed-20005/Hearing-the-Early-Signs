@@ -1,0 +1,24 @@
+{
+  "participants": 400,
+  "columns": 339,
+  "predictors_total": 300,
+  "predictors_usable_by_default": 275,
+  "predictors_protocol_dependent": 25,
+  "predictors_measured_protocol_sensitive": 24,
+  "acoustic_branch_present": true,
+  "flagged_participants": 16,
+  "label_counts": {
+    "HC": 200,
+    "MCI": 150,
+    "Dementia": 50
+  },
+  "split_counts": {
+    "TRAIN": 320,
+    "TEST": 80
+  },
+  "protocol_counts": {
+    "labelled_rich": 255,
+    "unlabelled_sparse": 137,
+    "mixed": 8
+  }
+}

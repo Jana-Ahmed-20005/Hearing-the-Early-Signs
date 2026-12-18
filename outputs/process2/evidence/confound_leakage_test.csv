@@ -1,0 +1,9 @@
+setting,n,macro_f1
+chance (stratified dummy),392,0.302591151960742
+transcription convention ALONE (1 column),392,0.3991034552111688
+"pause features, all participants",392,0.4460373154911178
+"pause features, labelled/rich only",255,0.37329230383209444
+"pause features, unlabelled/sparse only",137,0.049378321591892226
+protocol-safe transcript features (lexical + disfluency),392,0.4079800616042073
+"acoustic silence features (same question, from the audio)",392,0.3886689985406067
+all protocol-safe acoustic features (237 cols),392,0.454767688093854
