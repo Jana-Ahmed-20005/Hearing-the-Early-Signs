@@ -64,8 +64,23 @@ def load(outputs, ctc_csv, wavlm_csv, asr_csv, text_csv):
                 if c in usable and man.set_index("column").loc[c, "family"]
                 .startswith("acoustic")]
 
-    meta = ds[["speaker_id", "diagnosis", "Split", "age", "gender",
-               "annotation_protocol"]].copy()
+    # speaker_id, diagnosis and Split are what every dataset must carry.
+    # The rest is context PROCESS-2 happens to have: demographics, and the
+    # transcription convention the confound check needs. A corpus without
+    # them is not broken, so they are taken when present.
+    need = ["speaker_id", "diagnosis", "Split"]
+    extra = [c for c in ("age", "gender", "annotation_protocol")
+             if c in ds.columns]
+    missing = [c for c in need if c not in ds.columns]
+    if missing:
+        raise SystemExit(
+            f"{Path(outputs).name}: dataset_participant_level.csv is missing "
+            f"{missing}. outputs/README.md says what a dataset folder holds.")
+    meta = ds[need + extra].copy()
+    if "annotation_protocol" not in meta.columns:
+        # One transcription convention, so the convention cannot predict
+        # anything. The confound test below sees a single group and skips.
+        meta["annotation_protocol"] = "single"
 
     tab = meta.copy()
     branches: dict[str, list[str]] = {}
@@ -73,21 +88,51 @@ def load(outputs, ctc_csv, wavlm_csv, asr_csv, text_csv):
     tab = tab.merge(ds[["speaker_id"] + acoustic], on="speaker_id")
     branches["acoustic"] = acoustic
 
-    ctc = _wide(pd.read_csv(ctc_csv))
-    tab = tab.merge(ctc, on="speaker_id", how="left")
-    branches["ctc"] = [c for c in ctc.columns if c != "speaker_id"]
+    # The acoustic branch always comes from the stage table. The other four
+    # come from notebook outputs, and a dataset may not have run them yet;
+    # a branch whose input is missing is skipped and said so, because a
+    # silently empty branch would show up as a zero score and read as a
+    # finding.
+    def optional(path, what):
+        p = Path(path) if path else None
+        if p is None or not p.exists():
+            print(f"  [skip] {what}: {p} not found")
+            return None
+        return pd.read_csv(p)
 
-    wav = _wide(pd.read_csv(wavlm_csv))
-    tab = tab.merge(wav, on="speaker_id", how="left")
-    branches["wavlm"] = [c for c in wav.columns if c != "speaker_id"]
+    # Any transcript features already folded into the stage table (a corpus
+    # with no task structure writes them there) form their own branch.
+    stage_transcript = [c for c in ds.columns
+                        if c in usable
+                        and man.set_index("column").loc[c, "branch"]
+                        == "transcript"]
+    if stage_transcript:
+        tab = tab.merge(ds[["speaker_id"] + stage_transcript], on="speaker_id")
+        branches["transcript"] = stage_transcript
 
-    asr = pd.read_csv(asr_csv)
+    ctc = optional(ctc_csv, "CTC timings (notebook 1)")
+    if ctc is not None:
+        ctc = _wide(ctc)
+        tab = tab.merge(ctc, on="speaker_id", how="left")
+        branches["ctc"] = [c for c in ctc.columns if c != "speaker_id"]
+
+    wav = optional(wavlm_csv, "WavLM embeddings (notebook 1)")
+    if wav is not None:
+        wav = _wide(wav)
+        tab = tab.merge(wav, on="speaker_id", how="left")
+        branches["wavlm"] = [c for c in wav.columns if c != "speaker_id"]
+
+    asr = optional(asr_csv, "ASR features (notebook 3)")
+    if asr is None:
+        asr = pd.DataFrame({"speaker_id": []})
     # _timestamp_runs records how badly a recording's timestamps needed
     # repairing. That is provenance about our own pipeline, not something
     # about the patient, so it must never become a predictor.
     asr = asr.drop(columns=[c for c in asr.columns
                             if "timestamp_runs" in c or "loop_truncated" in c])
     timing = [c for c in asr.columns if "_asr_" in c]
+    if asr.empty:
+        ling_raw, rename, ling, timing = [], {}, [], []
     # The linguistic columns come out of the SAME extractor the data stage
     # runs on human transcripts, so they arrive with the same names:
     # CTD_pause_count from the ASR text, CTD_pause_count from the human
@@ -101,13 +146,15 @@ def load(outputs, ctc_csv, wavlm_csv, asr_csv, text_csv):
         rename[c] = f"{task}_asrtext_{rest}" if task in TASKS else c
     asr = asr.rename(columns=rename)
     ling = [rename[c] for c in ling_raw]
-    tab = tab.merge(asr, on="speaker_id", how="left")
-    branches["asr_timing"] = timing
-    branches["asr_ling"] = ling
+    if not asr.empty:
+        tab = tab.merge(asr, on="speaker_id", how="left")
+        branches["asr_timing"] = timing
+        branches["asr_ling"] = ling
 
-    txt = pd.read_csv(text_csv)
-    tab = tab.merge(txt, on="speaker_id", how="left")
-    branches["text"] = [c for c in txt.columns if c != "speaker_id"]
+    txt = optional(text_csv, "text embeddings (notebook 3)")
+    if txt is not None:
+        tab = tab.merge(txt, on="speaker_id", how="left")
+        branches["text"] = [c for c in txt.columns if c != "speaker_id"]
 
     # Keep only numeric columns, and drop any that are constant on TRAIN:
     # a column with no variance cannot inform a split and only adds noise to
@@ -123,6 +170,10 @@ def load(outputs, ctc_csv, wavlm_csv, asr_csv, text_csv):
                 continue
             keep.append(c)
         branches[name] = keep
+
+    for name in [k for k, v in branches.items() if not v]:
+        print(f"  [skip] {name}: no usable columns")
+        branches.pop(name)
 
     dropped = drop_protocol_sensitive(tab, branches)
     return tab, branches, meta, dropped

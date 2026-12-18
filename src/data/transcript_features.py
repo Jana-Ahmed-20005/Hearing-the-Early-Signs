@@ -220,13 +220,24 @@ EXCLUDED_GROUPS = {"provenance"}
 PROTOCOL_DEPENDENT_GROUPS = {"pause", "event"}
 
 
-def group_of(name):
-    """Which feature family a column belongs to (for ablations)."""
-    bare = name.split("_", 1)[1] if name[:4] in ("CTD_", "PFT_", "SFT_") else name
+def _family(bare):
     for g, prefixes in FEATURE_GROUPS.items():
         if any(bare.startswith(p) for p in prefixes):
             return g
-    return "other"
+    return None
+
+
+def group_of(name):
+    """Which feature family a column belongs to (for ablations).
+
+    Columns are prefixed with whatever unit produced them: PROCESS-2 uses its
+    three task names, a corpus with no task structure uses one neutral
+    prefix. Rather than list the prefixes -- the list was CTD/PFT/SFT, and a
+    second corpus made every one of its columns fall through to "other",
+    which quietly turned provenance into a predictor -- the name is tried
+    whole and then with its first segment removed.
+    """
+    return _family(name) or _family(name.split("_", 1)[-1]) or "other"
 
 
 def is_protocol_dependent(name):

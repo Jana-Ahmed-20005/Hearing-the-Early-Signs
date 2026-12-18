@@ -1,9 +1,22 @@
+# The 16 kHz working copies a build script makes. Half a gigabyte of audio
+# derived from the corpus, so the Data Use Agreement covers it too, and it is
+# rebuilt by the build script in minutes.
+outputs/*/audio_16k/
+kaggle/*/audio/
+
 # The corpus itself. PROCESS-2 is under a Data Use Agreement: no audio, no
 # transcript text, no MMSE leaves this machine. Nothing under datasets/ is
 # ever committed, by anyone, for any dataset.
 datasets/
 *.wav
 *.flac
+
+# ASR output. The text is machine-made but the words are the participants':
+# 1200 transcripts of PROCESS-2 speech is redistributing the corpus, which
+# the Data Use Agreement forbids. The FEATURES counted from it are numbers
+# and they stay; the text does not.
+*transcripts*.zip
+whisper_transcripts/
 
 # Credentials. kaggle.json holds a live API token.
 kaggle.json

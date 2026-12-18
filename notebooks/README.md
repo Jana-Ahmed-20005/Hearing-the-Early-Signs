@@ -24,6 +24,50 @@ fusion code. Attach this repository as a Kaggle dataset and they resolve it
 themselves. Pasting the code back in is how the notebook and the evaluation
 end up scoring by two different rules.
 
+## Running a second corpus
+
+Change one line at the top of notebooks 1, 2 and 3:
+
+```python
+CORPUS = "dementianet"      # instead of "process2"
+```
+
+There is no second set of notebooks, on purpose. Two copies of the same
+measurement is how two corpora end up measured by two slightly different
+rules, and then their numbers cannot be put in one table. What a recording
+*is* lives in `src/data/corpus.py`, which both the notebooks and the scripts
+call.
+
+### What to upload to Kaggle, once
+
+| dataset to create | what goes in it | from |
+|---|---|---|
+| `hearing-the-early-signs` | the repository, **without** `outputs/*/audio_16k/` | this folder |
+| `dementianet-16k` | `kaggle/dementianet/` — 283 WAVs and `manifest.csv` | `python src/data/prepare_corpus.py dementianet --copy` |
+| `pause-adapter` | already uploaded | `models/pause_adapter/` |
+
+The repository dataset carries the code **and** `outputs/dementianet/`, which
+holds the participant table the later notebooks join against. Keep the audio
+cache out of it: half a gigabyte, rebuilt by the build script in minutes, and
+covered by the corpus licence.
+
+### Then, in order
+
+| run | attach | set | produces | time |
+|---|---|---|---|---|
+| 1 | repo, `dementianet-16k` | `CORPUS="dementianet"` | `ctc` + `wavlm` | ~15 min |
+| 2 | repo, `dementianet-16k`, `pause-adapter` | `CORPUS="dementianet"` | ASR transcripts | ~45 min |
+| 3 | repo, output of 2 | `CORPUS="dementianet"` | `asr_timing`, `asr_ling`, `text` | ~5 min |
+| 5 | repo, outputs of 1 and 3 | `DATASET="dementianet"` | the six branches, fused | seconds |
+
+**Notebook 4 is not part of this.** It trains a new LoRA on whisper-large-v3,
+which is a separate question about the recipe, not a step in building a
+dataset. The adapter you already have is reused as it is.
+
+Download each notebook's outputs into `outputs/dementianet/`, under the names
+`outputs/README.md` lists. Then `python src/model/train.py dementianet` gives
+the same tables locally that notebook 5 gives on Kaggle.
+
 ## Two things that will bite you if you change them
 
 **Notebook 2 clears Whisper's suppress list.** Whisper ships 88 token ids

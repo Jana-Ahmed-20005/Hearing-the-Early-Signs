@@ -63,7 +63,14 @@ import re
 PAREN_RE = re.compile(r"\(([^)]*)\)")
 
 # -------------------------------------------------------------- categories
-DURATION_RE = re.compile(r"^(\d+)\s*seconds?\]?$")
+# PROCESS-2 writes whole seconds: "(3 seconds)". DementiaNet writes tenths:
+# "[PAUSE 1.2s]". Rounding 1.2 to 1 would move pauses across the 1-second
+# threshold the whole project counts on, so the fraction is kept and the
+# duration comes back as a float. The trailing "]" is tolerated because a
+# handful of PROCESS-2 transcripts close the bracket wrongly and the duration
+# is still legible; discarding a readable measurement over a typo is the
+# worse error.
+DURATION_RE = re.compile(r"^(\d+(?:\.\d+)?)\s*(?:seconds?|secs?|s)\]?$")
 PAUSE_MARKER_RE = re.compile(r"^(?:long\s+)?pause$")
 
 #: Vocalisations made by the participant themselves.
@@ -75,6 +82,10 @@ NON_SPEECH_EVENTS = {
     "whistles through teeth", "clicks tongue", "clicking tongue",
     "click tongue", "smile", "smiles", "whispering", "mumbling",
     "swallows", "yawns", "sniffles",
+    # From DementiaNet, via dementianet_markup.translate(). Same thing the
+    # list above describes -- a noise the speaker made -- so it belongs here
+    # rather than in a second vocabulary that would drift from this one.
+    "groans", "groan", "grunts", "grunt", "hoarse voice",
 }
 
 #: Noises in the room.  NOT produced by the participant.
@@ -126,7 +137,8 @@ def classify(item: str):
 
     m = DURATION_RE.match(n)
     if m:
-        return "duration_pause", int(m.group(1))
+        v = float(m.group(1))
+        return "duration_pause", int(v) if v.is_integer() else v
     if PAUSE_MARKER_RE.match(n):
         return "pause_marker", None
 

@@ -1,0 +1,6 @@
+check,result,detail
+audio resampled to 16 kHz mono,DONE,"282 resampled, 282 downmixed"
+non-English recordings removed,PASS,"10 dropped, all NoDementia"
+human-transcript features built,YES,"transcript availability vs diagnosis chi-square p=0.574; coverage {'Dementia': 1.0, 'NoDementia': 0.9876543209876543}"
+every participant has a split,PASS,"{'TRAIN': 125, 'VALIDATION': 28, 'TEST': 25}"
+no duplicate participants,PASS,178 rows

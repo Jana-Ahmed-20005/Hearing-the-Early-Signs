@@ -43,7 +43,17 @@ import branches as B                                        # noqa: E402
 
 SEED = 20261218
 ROOT = Path(__file__).resolve().parents[2]
-OUT = ROOT / "docker" / "artifacts"
+
+#: The dataset whose models are the graded submission. Only that one writes
+#: into docker/artifacts; every other dataset writes beside its own outputs.
+#: Without this, training a second corpus silently replaced the models the
+#: container ships.
+SUBMISSION_DATASET = "process2"
+
+
+def artifacts_for(dataset):
+    return (ROOT / "docker" / "artifacts" if dataset == SUBMISSION_DATASET
+            else ROOT / "outputs" / dataset / "model")
 
 
 def make_pipe(n_features: int, wide: bool) -> Pipeline:
@@ -97,19 +107,24 @@ def evaluate(tab, cols, y_col, name, wide):
 def main():
     # Which corpus to train on. Pass another folder under outputs/ to train
     # the same six branches on a second dataset -- see outputs/README.md.
-    name = sys.argv[1] if len(sys.argv) > 1 else "process2"
+    name = sys.argv[1] if len(sys.argv) > 1 else SUBMISSION_DATASET
     OUTS = ROOT / "outputs" / name
+    OUT = artifacts_for(name)
+    print(f"dataset: {name}  ->  {OUT}")
 
     def table(name):
         # The big tables are stored gzipped in this repository and written
         # plain by the notebooks. Take whichever is there rather than making
         # anyone rename a file; pandas reads both.
+        #
+        # Returning None for a missing one is deliberate: a dataset that has
+        # not had the GPU notebooks run on it yet still has an acoustic and a
+        # transcript branch worth scoring. branches.load() names what it
+        # skipped, so a missing input is reported rather than assumed.
         for p in (OUTS / (name + ".gz"), OUTS / name):
             if p.exists():
                 return p
-        raise SystemExit(
-            f"{name} not found in {OUTS}.\n"
-            "outputs/README.md lists every file a dataset folder must hold.")
+        return None
 
     tab, br, _, dropped = B.load(
         OUTS,
@@ -118,7 +133,20 @@ def main():
         table("asr_features_participant_level.csv"),
         table("text_embeddings_participant_level.csv"),
     )
-    tab["impaired"] = (tab.diagnosis != "HC").astype(int)
+    # Which label means "not impaired" is a property of the corpus, not
+    # something to guess: PROCESS-2 says HC, DementiaNet says NoDementia, and
+    # guessing wrong makes every participant positive and every fit fail.
+    summary = OUTS / "summary.json"
+    control = "HC"
+    if summary.exists():
+        control = json.load(open(summary)).get("control_label", control)
+    if control not in set(tab.diagnosis):
+        raise SystemExit(
+            f"control label {control!r} is not among the diagnoses "
+            f"{sorted(set(tab.diagnosis))}. Set \"control_label\" in "
+            f"{summary}.")
+    print(f"control label: {control}")
+    tab["impaired"] = (tab.diagnosis != control).astype(int)
     print(f"participants {len(tab)}   TRAIN {(tab.Split=='TRAIN').sum()}"
           f"   TEST {(tab.Split=='TEST').sum()}")
     for k, v in br.items():
@@ -132,7 +160,15 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     results, models = [], {}
 
-    for task, y_col in (("binary", "impaired"), ("three_class", "diagnosis")):
+    tasks = [("binary", "impaired")]
+    if tab.diagnosis.nunique() > 2:
+        tasks.append(("three_class", "diagnosis"))
+    else:
+        print(f"only {tab.diagnosis.nunique()} diagnoses "
+              f"({sorted(set(tab.diagnosis))}): the multi-class task is the "
+              "binary one, so it is not run twice.")
+
+    for task, y_col in tasks:
         for name, cols in br.items():
             if not cols:
                 continue

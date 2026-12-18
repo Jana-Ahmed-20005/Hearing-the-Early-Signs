@@ -1,0 +1,32 @@
+{
+ "dataset": "DementiaNet",
+ "recordings_in_package": 293,
+ "recordings_used": 283,
+ "participants": 178,
+ "class_balance": {
+  "NoDementia": 94,
+  "Dementia": 84
+ },
+ "split": {
+  "TEST": {
+   "Dementia": 13,
+   "NoDementia": 12
+  },
+  "TRAIN": {
+   "NoDementia": 66,
+   "Dementia": 59
+  },
+  "VALIDATION": {
+   "NoDementia": 16,
+   "Dementia": 12
+  }
+ },
+ "acoustic_features": 200,
+ "transcript_branch": "built",
+ "untranslated_markup": [],
+ "transcript_confound_p": 0.5737413315073587,
+ "transcript_coverage": {
+  "Dementia": 1.0,
+  "NoDementia": 0.9876543209876543
+ }
+}
