@@ -28,5 +28,6 @@
  "transcript_coverage": {
   "Dementia": 1.0,
   "NoDementia": 0.9876543209876543
- }
+ },
+ "control_label": "NoDementia"
 }

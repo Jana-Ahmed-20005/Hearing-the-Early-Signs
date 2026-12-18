@@ -34,11 +34,31 @@ TASKS = ("CTD", "PFT", "SFT")
 
 
 def _wide(df: pd.DataFrame, drop=("speaker_id", "task")) -> pd.DataFrame:
-    """One row per recording -> one row per participant, task-prefixed."""
+    """One row per recording -> one row per participant.
+
+    PROCESS-2 gives every participant the same three tasks, so a task is
+    comparable across people and the table pivots into task-prefixed columns.
+    DementiaNet gives each person one to three recordings of their own, and
+    pivoting those would make one column per recording -- empty for everyone
+    else, so every column is constant and the whole branch is then dropped as
+    unusable. Those are averaged over a person's recordings instead, with the
+    spread where there is more than one and NaN (never 0) where there is one:
+    zero would claim their speech did not vary.
+    """
     cols = [c for c in df.columns if c not in drop]
-    w = df.pivot(index="speaker_id", columns="task", values=cols)
-    w.columns = [f"{task}_{col}" for col, task in w.columns]
-    return w.reset_index()
+    units = df.groupby("speaker_id")["task"].apply(lambda s: frozenset(s))
+    shared = units.nunique() == 1 and len(units) > 1
+
+    if shared:
+        w = df.pivot(index="speaker_id", columns="task", values=cols)
+        w.columns = [f"{task}_{col}" for col, task in w.columns]
+        return w.reset_index()
+
+    g = df.groupby("speaker_id")
+    w = g[cols].mean()
+    sd = g[cols].std()
+    sd.columns = [f"{c}_sd" for c in cols]
+    return w.join(sd).reset_index()
 
 
 def load(outputs, ctc_csv, wavlm_csv, asr_csv, text_csv):
