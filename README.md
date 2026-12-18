@@ -18,6 +18,31 @@ that refuses to do it.**
 
 ---
 
+## Submission
+
+```
+ghcr.io/nour1512/proj-g08:submission
+```
+
+| | |
+|---|---|
+| Group | g08 |
+| GitHub owner | nour1512 |
+| Project kind | web |
+| Port | 7860 |
+| Health path | `/` |
+| Login required | no |
+| GPU required | no |
+
+```bash
+docker pull ghcr.io/nour1512/proj-g08:submission
+docker run --rm -p 7860:7860 ghcr.io/nour1512/proj-g08:submission
+```
+
+Then open <http://127.0.0.1:7860>.
+
+---
+
 ## What we actually found
 
 ### 1. A 244M model beat a 1.55B one, because we trained it to listen
@@ -180,6 +205,10 @@ docker/      the submission image
 Every folder has its own README.
 
 ## Running it
+
+The submitted image is the web one above. `docker/` in this repository holds
+the batch build, which scores the held-out participants and writes the
+figures and per-participant errors to `/out`:
 
 ```bash
 docker build --platform linux/amd64 -f docker/Dockerfile -t <image> .
