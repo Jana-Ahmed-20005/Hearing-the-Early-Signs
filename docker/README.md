@@ -1,66 +1,73 @@
-# docker — the graded image
+# Hearing the Early Signs — web demo
 
-## Build and test
+This image is a **web** project. It starts a Gradio interface on port `7860`
+and binds to `0.0.0.0`. Open `http://localhost:7860` after running it.
 
-Build from the **repository root**, not from here:
+## Build and run
+
+From the repository root:
 
 ```bash
 docker build --platform linux/amd64 --provenance=false --sbom=false \
-  -f docker/Dockerfile -t ghcr.io/<username>/proj-<g__>:submission .
-```
+  -f docker/Dockerfile -t hearing-the-early-signs:web .
 
-Then run it exactly as the graders will:
-
-```bash
-mkdir -p out && chmod 777 out
-docker run --rm --network none \
+docker run --rm -p 7860:7860 \
   --read-only --tmpfs /tmp:rw,size=2g,exec,mode=1777 \
   --cap-drop ALL --security-opt no-new-privileges \
   --memory 8g --cpus 4 \
-  -v "$PWD/sample_data":/data:ro -v "$PWD/out":/out:rw \
-  ghcr.io/<username>/proj-<g__>:submission
-echo "exit code: $?"
+  -v "$PWD/sample_out":/out:rw \
+  hearing-the-early-signs:web
 ```
 
-Expect exit 0, about 12 seconds, and 12 files under `out/`.
+The app loads the saved scikit-learn models and evaluates the held-out test
+participants once at startup (no model fitting or training),
+then serves the interface. The `/` path is the health path. No login, GPU,
+network access, or interactive terminal input is required. The image is
+built for Linux `amd64`.
 
-The other set of instructions uses a bare `docker run --rm <image>` with
-nothing mounted. That works too: `/out` exists inside the image and is owned
-by the runner, and every number is printed to stdout regardless.
+For the lab's web grading setup, publish port 7860 and mount `/out` read/write.
+The app writes the same reproducible evaluation reports and figures produced
+by `src/model/run.py` into `/out`. `/data` may be mounted read-only and empty;
+the current PROCESS-2 test features are baked into the image because the
+dataset's data-use agreement prohibits redistributing audio and transcripts.
 
-## What is inside
+## Interface tabs
 
-```
-/app/README.md          what the graders read
-/app/src/               run.py and branches.py only
-/app/artifacts/         features.csv.gz, models.joblib, branches.json
-```
+- **Project overview:** cohort-level PROCESS-2 evaluation summary and scope.
+- **Analyze a recording:** upload/record an audio file for coarse energy-based
+  silence estimates; optionally paste a manually verified transcript to
+  calculate filler, repetition and lexical descriptors.
+- **Model evaluation:** held-out binary and three-class branch comparisons and
+  classification reports.
+- **Error analysis and curves:** misclassified held-out participants and
+  generated learning curve.
 
-1.33 GB, almost all of it scikit-learn, pandas and matplotlib wheels.
+## Important ASR limitation — do not overclaim
 
-## Why the container does not run the pipeline
+The image contains the trained Whisper-small LoRA adapter, but it does
+**not** contain the matching base `openai/whisper-small` checkpoint. The
+adapter alone cannot transcribe new audio. The offline image therefore does
+not pretend to run ASR on uploads and does not generate a per-recording
+cognitive-risk score. The upload tab exposes only a simple signal-energy
+pause estimate, explicitly labelled as such. The classifier was trained on
+participant-level PROCESS-2 feature vectors and is evaluated on the held-out
+cohort; it is not a calibrated individual diagnostic tool.
 
-It evaluates; it does not transcribe. Whisper, WavLM and wav2vec2 together
-are about 2 GB of weights and could not finish 1200 recordings in five
-minutes on four CPU cores. The features were computed on a GPU in advance and
-frozen, which is also what *"no training at demo time"* asks for.
+To enable true upload-to-transcript inference later, the team must obtain and
+legally package the exact base Whisper-small checkpoint, install and pin the
+matching `transformers` and `peft` versions, wire the existing
+`models/pause_adapter/` adapter into an inference function, and benchmark CPU
+latency/memory under the lab limits. Do not silently download model weights
+at container runtime.
 
-It also settles the Data Use Agreement: the image carries numbers, never
-audio or transcript text.
+## Output files
 
-## Rebuilding the artifacts
+`/out/metrics.json`, `report_binary.txt`, `report_three_class.txt`,
+`errors_binary.csv`, `errors_three_class.csv`, `branch_results_train.csv`,
+and `figures/` are produced at startup.
 
-```bash
-python src/model/train.py
-```
+## Reproducibility
 
-Writes `artifacts/` here. Rebuild the image afterwards — the registry copy is
-what gets graded, not the one in your cache.
-
-## Before you submit
-
-`docs/5_submission_form.md` has the filled metadata table and the list of
-where the two sets of instructions disagree. The parts only you can do:
-create the token, push, set the package to **private**, and grant the
-teaching account **Read**. A private package nobody can pull is a
-non-submission.
+The evaluation uses the committed frozen model weights and feature table,
+scikit-learn `1.6.1`, and seed `20261218`. No fitting or model training occurs
+when the web app starts; it only loads and evaluates the frozen pipelines.

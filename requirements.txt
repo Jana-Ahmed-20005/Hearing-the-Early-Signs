@@ -16,3 +16,7 @@ matplotlib==3.10.7
 # peft==0.13.2
 # sentence-transformers==3.2.1
 # jiwer==3.0.4
+
+# Web demonstration (CPU-only)
+gradio==5.49.1
+soundfile==0.13.1

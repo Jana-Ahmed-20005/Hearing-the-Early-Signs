@@ -1,83 +1,73 @@
-# Hearing the Early Signs
+# Hearing the Early Signs — web demo
 
-Disfluency-faithful speech recognition for early Alzheimer's detection,
-on the PROCESS-2 corpus (400 participants, 1200 recordings, ~21 h).
+This image is a **web** project. It starts a Gradio interface on port `7860`
+and binds to `0.0.0.0`. Open `http://localhost:7860` after running it.
 
-## Run it
+## Build and run
 
-    docker run --rm -v "$PWD/out":/out <image>
+From the repository root:
 
-No arguments, no network, no GPU. Finishes in well under a minute on four
-cores. Everything lands in `/out`.
+```bash
+docker build --platform linux/amd64 --provenance=false --sbom=false \
+  -f docker/Dockerfile -t hearing-the-early-signs:web .
 
-`/data` is read if it holds the corpus but is **not required**: PROCESS-2 is
-under a Data Use Agreement that forbids redistributing audio or transcripts,
-so this image carries computed features, never recordings. An empty `/data`
-is reported and the run continues.
+docker run --rm -p 7860:7860 \
+  --read-only --tmpfs /tmp:rw,size=2g,exec,mode=1777 \
+  --cap-drop ALL --security-opt no-new-privileges \
+  --memory 8g --cpus 4 \
+  -v "$PWD/sample_out":/out:rw \
+  hearing-the-early-signs:web
+```
 
-## What it does
+The app loads the saved scikit-learn models and evaluates the held-out test
+participants once at startup (no model fitting or training),
+then serves the interface. The `/` path is the health path. No login, GPU,
+network access, or interactive terminal input is required. The image is
+built for Linux `amd64`.
 
-Loads the frozen models and the held-out participants, scores them, and
-writes metrics, figures and a per-participant error table. It does not train:
-training needs a GPU and ran separately (`src/train.py`).
+For the lab's web grading setup, publish port 7860 and mount `/out` read/write.
+The app writes the same reproducible evaluation reports and figures produced
+by `src/model/run.py` into `/out`. `/data` may be mounted read-only and empty;
+the current PROCESS-2 test features are baked into the image because the
+dataset's data-use agreement prohibits redistributing audio and transcripts.
 
-## What lands in /out
+## Interface tabs
 
-    metrics.json                 every number, machine-readable
-    report_binary.txt            HC vs MCI+Dementia
-    report_three_class.txt       HC / MCI / Dementia
-    errors_*.csv                 one row per held-out participant
-    branch_results_train.csv     cross-validated scores per branch
-    figures/branches_*.png       CV beside TEST, per branch
-    figures/confusion_*.png
-    figures/roc_binary.png
-    figures/training_curve.png
+- **Project overview:** cohort-level PROCESS-2 evaluation summary and scope.
+- **Analyze a recording:** upload/record an audio file for coarse energy-based
+  silence estimates; optionally paste a manually verified transcript to
+  calculate filler, repetition and lexical descriptors.
+- **Model evaluation:** held-out binary and three-class branch comparisons and
+  classification reports.
+- **Error analysis and curves:** misclassified held-out participants and
+  generated learning curve.
 
-## The six branches
+## Important ASR limitation — do not overclaim
 
-| branch | what it is | n |
-|---|---|---|
-| `acoustic` | handcrafted F0, energy, spectrum, MFCC, voice quality | 237 |
-| `ctc` | pause structure from wav2vec2 CTC blank runs | 33 |
-| `wavlm` | frozen WavLM-base-plus embedding, mean-pooled | 2304 |
-| `asr_timing` | pauses, rates and prolongation from Whisper word timestamps | 54 |
-| `asr_ling` | disfluency and lexical counts from the ASR text | 48 |
-| `text` | MiniLM sentence embedding of the ASR text | 1152 |
+The image contains the trained Whisper-small LoRA adapter, but it does
+**not** contain the matching base `openai/whisper-small` checkpoint. The
+adapter alone cannot transcribe new audio. The offline image therefore does
+not pretend to run ASR on uploads and does not generate a per-recording
+cognitive-risk score. The upload tab exposes only a simple signal-energy
+pause estimate, explicitly labelled as such. The classifier was trained on
+participant-level PROCESS-2 feature vectors and is evaluated on the held-out
+cohort; it is not a calibrated individual diagnostic tool.
 
-## The thing to read first
+To enable true upload-to-transcript inference later, the team must obtain and
+legally package the exact base Whisper-small checkpoint, install and pin the
+matching `transformers` and `peft` versions, wire the existing
+`models/pause_adapter/` adapter into an inference function, and benchmark CPU
+latency/memory under the lab limits. Do not silently download model weights
+at container runtime.
 
-PROCESS-2 was transcribed under two conventions. Which convention a
-participant got predicts their diagnosis (chi-square p = 1.8e-10), and all 18
-annotated-pause features separated the conventions at rank-biserial
-0.50–1.00. They measured the transcriber, not the patient, so they were
-dropped and the whole pause signal had to be rebuilt from audio.
+## Output files
 
-That is what the `ctc` and `asr_timing` branches are. Both were re-tested:
-0 of 33 and 0 of 54 columns are protocol-sensitive, and they agree with each
-other at Spearman 0.77 despite coming from two unrelated models.
+`/out/metrics.json`, `report_binary.txt`, `report_three_class.txt`,
+`errors_binary.csv`, `errors_three_class.csv`, `branch_results_train.csv`,
+and `figures/` are produced at startup.
 
-Human-transcript linguistic features are deliberately **not** a branch.
+## Reproducibility
 
-## Honest limits
-
-* TEST holds 10 Dementia participants. Any per-class number from ten people
-  moves by several points on noise, which is why the binary task is primary
-  and why the reported model is the one TRAIN cross-validation picked, not
-  the one that wins on TEST.
-* `ctc_speech_ratio` is emission density, not the fraction of time spent
-  speaking. CTC is peaky: most frames are blank even mid-word. It ranks
-  participants consistently; its absolute value means nothing.
-* `*_dur_per_char_*` is a proxy for sound prolongation. It says a word was
-  stretched, not which sound was stretched. Phoneme-level forced alignment
-  would be needed for that.
-* 177 of 1200 recordings needed their word timestamps repaired, because
-  Whisper's chunked pipeline restarts its clock at a chunk boundary. The
-  repair refuses to measure across the break rather than guessing.
-
-## Reproducing
-
-    python src/train.py      # needs the corpus outputs; writes artifacts/
-    python src/run.py        # what the container runs
-
-Seed 20261218, fixed in both. Library versions pinned in requirements.txt;
-scikit-learn must match the version that wrote `models.joblib`.
+The evaluation uses the committed frozen model weights and feature table,
+scikit-learn `1.6.1`, and seed `20261218`. No fitting or model training occurs
+when the web app starts; it only loads and evaluates the frozen pipelines.

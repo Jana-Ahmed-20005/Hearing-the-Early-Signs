@@ -2,11 +2,12 @@ datasets/
 outputs/
 notebooks/
 docs/
-models/
+models/*
+!models/pause_adapter/
+!models/pause_adapter/**
 src/data/
 src/asr/
 out/
-sample_out/
 __pycache__/
 *.pyc
 .git/
